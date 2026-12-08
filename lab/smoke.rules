@@ -1,0 +1,1 @@
+alert dns any any -> any 53 (msg:"B1 benign lab DNS marker"; dns.query; content:"health.example"; startswith; endswith; sid:1000001; rev:1;)
