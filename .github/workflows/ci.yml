@@ -13,4 +13,25 @@ jobs:
           cache: pip
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
-      - run: bash -n lab/demo.sh lab/replay.sh
+      - run: bash -n lab/demo.sh lab/replay.sh lab/replay-containers.sh
+  native-sensors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Replay benign DNS using pinned native sensors
+        run: bash lab/replay-containers.sh
+      - name: Retain verified integration evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-sensor-smoke
+          path: |
+            out/native-smoke/run.*/summary.json
+            out/native-smoke/run.*/sensor-versions.txt
+          if-no-files-found: error
+          retention-days: 14

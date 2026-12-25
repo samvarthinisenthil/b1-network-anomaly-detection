@@ -17,7 +17,15 @@ python -m b1.smoke_pcap
 bash lab/replay.sh out/smoke.pcap --smoke
 ```
 
-The capture contains one benign DNS request and its response. The smoke command checks for one Zeek source-host window and a correlated Suricata marker alert. The local smoke rule is for the marker only and is not a security signature. Without `--smoke`, replay an authorized capture with your sensor's normal configured rules: `bash lab/replay.sh path/to/capture.pcap`. Nothing is transmitted.
+For a reproducible alternative using Docker, run `bash lab/replay-containers.sh`.
+This uses version- and digest-pinned Zeek 8.0.8 and the Suricata 8.0.8 image
+maintained by the upstream contributor Jason Ish. Both engines process only the
+generated benign capture with no network connection, extra capabilities or live
+interface. It writes `summary.json` and `sensor-versions.txt` under a fresh
+`out/native-smoke/run.*` directory; the GitHub Actions `native-sensors` job
+retains those two files on success. No external capture is accepted by this command.
+
+The capture contains one benign DNS request and its response. The smoke command checks for one Zeek source-host window and the exact correlated Suricata marker alert (SID 1000001), including the expected source, destination and minute. The local smoke rule is for the marker only and is not a security signature. Without `--smoke`, replay an authorized capture with your sensor's normal configured rules: `bash lab/replay.sh path/to/capture.pcap`. Nothing is transmitted.
 
 ## 3. Baseline, score and tune
 

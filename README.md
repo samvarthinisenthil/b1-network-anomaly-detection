@@ -23,6 +23,15 @@ python -m unittest discover -s tests -v
 
 The demo regenerates seeded JSONL logs locally. The CLI writes one scored record per host-window, including its score, threshold, anomaly flag, the three largest feature deviations from baseline, and a matched Suricata alert count. The deviations explain what was unusual relative to baseline; they are **not causal model attributions**.
 
+## Native sensor acceptance check
+
+With Docker and the Python environment active, run `bash lab/replay-containers.sh`.
+The same isolated check is part of the GitHub Actions workflow. It replays a
+benign generated DNS capture through digest-pinned Zeek and Suricata images,
+verifies the expected source-host window and exact lab marker, and retains a
+small JSON evidence report. No live traffic is captured or sent. This proves
+sensor integration only, not real-world detection accuracy.
+
 ## Model and validation
 
 - **Features:** connection count, unique destinations, unique destination ports, sent bytes, received bytes, mean connection duration and fraction of connections in selected failed states. Missing byte or duration fields are treated as zero.

@@ -17,11 +17,5 @@ test -s "$run/zeek/conn.log"
 test -s "$run/suricata/eve.json"
 printf 'Zeek: %s\nSuricata: %s\n' "$run/zeek/conn.log" "$run/suricata/eve.json"
 if [[ "${2:-}" == "--smoke" ]]; then
-  python - "$run/zeek/conn.log" "$run/suricata/eve.json" <<'CHECK'
-import sys
-from b1.detector import windows
-rows = windows(*sys.argv[1:])
-assert len(rows) == 1 and rows[0]['suricata_alerts'] == 1, rows
-print('PASS: benign DNS connection and lab marker parsed from both sensors')
-CHECK
+  python -m b1.sensor_smoke "$run/zeek/conn.log" "$run/suricata/eve.json" --summary "$run/summary.json"
 fi
