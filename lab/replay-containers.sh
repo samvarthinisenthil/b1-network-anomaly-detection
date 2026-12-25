@@ -16,6 +16,16 @@ python -m b1.smoke_pcap --out "$run/smoke.pcap"
 # no host interfaces, and only the generated capture/rule plus their output folders.
 docker pull "$zeek"
 docker pull "$suricata"
+# The Suricata image ships a root-owned config directory. Copy its packaged
+# defaults out of a stopped container so the actual replay runs as the host UID
+# with the same minimal permissions. Do not start or elevate the config container.
+mkdir "$run/suricata-config"
+config_container="$(docker create --pull never --network none --cap-drop ALL --security-opt no-new-privileges --entrypoint suricata "$suricata" -V)"
+trap 'docker rm "$config_container" >/dev/null 2>&1 || true' EXIT
+docker cp "$config_container:/etc/suricata/." "$run/suricata-config"
+chmod -R u+rX "$run/suricata-config"
+docker rm "$config_container" >/dev/null
+trap - EXIT
 flags=(--rm --pull never --network none --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)" -e HOME=/tmp)
 {
   printf '%s\n' "$zeek" "$suricata"
@@ -27,6 +37,7 @@ docker run "${flags[@]}" --mount "type=bind,source=$run/smoke.pcap,target=/input
   --entrypoint zeek "$zeek" -r /input.pcap LogAscii::use_json=T
 docker run "${flags[@]}" --mount "type=bind,source=$run/smoke.pcap,target=/input.pcap,readonly" \
   --mount "type=bind,source=$root/lab/smoke.rules,target=/smoke.rules,readonly" \
+  --mount "type=bind,source=$run/suricata-config,target=/etc/suricata,readonly" \
   --mount "type=bind,source=$run/suricata,target=/out" --workdir /out \
   --entrypoint suricata "$suricata" -c /etc/suricata/suricata.yaml -r /input.pcap -S /smoke.rules -l /out \
   --runmode single --set unix-command.enabled=no
